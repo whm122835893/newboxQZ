@@ -1,0 +1,58 @@
+/* 全局样式 - 依据原站侦查参数 */
+@font-face {
+  font-family: 'MiSans';
+  src: url('/fonts/MiSans-Regular.ttf') format('truetype');
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'MiSans';
+  src: url('/fonts/MiSans-Medium.ttf') format('truetype');
+  font-weight: 500;
+}
+@font-face {
+  font-family: 'MiSans';
+  src: url('/fonts/MiSans-Semibold.ttf') format('truetype');
+  font-weight: 600;
+}
+@font-face {
+  font-family: 'MiSans';
+  src: url('/fonts/MiSans-Heavy.ttf') format('truetype');
+  font-weight: 800;
+}
+
+@font-face {
+  font-family: 'iconfont';
+  src: url('/fonts/iconfont.ttf') format('truetype');
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  font-family: 'MiSans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  background: #f7f7f7;
+  color: #181c21;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* 移动端居中容器（桌面预览时模拟手机） */
+@media screen and (min-width: 500px) {
+  html, body {
+    background: #e8e8e8;
+  }
+}
+
+.iconfont {
+  font-family: 'iconfont' !important;
+  font-style: normal;
+  -webkit-font-smoothing: antialiased;
+}
