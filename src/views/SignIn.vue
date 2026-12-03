@@ -137,17 +137,19 @@ const showToast = (t) => {
 const closeModals = () => { showRuleModal.value = false; showRecordModal.value = false }
 const openRecord = () => { showRecordModal.value = true }
 
-// token：本地有则用；无则自动登录演示账号（复刻站无登录态）
+// token：本地有则用；无则用构建时注入的演示账号自动登录（账号密码在 .env.local，不入库）
 let token = ''
 async function ensureToken () {
   if (token) return token
   try { token = localStorage.getItem('token') || '' } catch (e) {}
-  if (!token) {
+  const demoAccount = import.meta.env.VITE_DEMO_ACCOUNT || ''
+  const demoPwd = import.meta.env.VITE_DEMO_PWD || ''
+  if (!token && demoAccount && demoPwd) {
     try {
       const res = await fetch(API + '/api/user/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ account: '17587881293', password: 'whm981004' })
+        body: JSON.stringify({ account: demoAccount, password: demoPwd })
       })
       const json = await res.json()
       token = (json.data && json.data.userinfo && json.data.userinfo.token) || ''
