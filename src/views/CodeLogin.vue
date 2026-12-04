@@ -35,8 +35,8 @@ import { useRouter } from 'vue-router'
 const router = useRouter()
 const agreed = ref(true)
 const goLogin = () => router.push('/pages/login/login')
-const goAgreement = () => router.push({ path: '/pages/webview/webview', query: { url: 'https://api.art.newbox.net.cn/index/index/usageterms', name: '用户协议' } })
-const goPrivacy = () => router.push({ path: '/pages/webview/webview', query: { url: 'https://api.art.newbox.net.cn/index/index/agreement', name: '隐私保护协议' } })
+const goAgreement = () => router.push({ path: '/pages/webview/webview', query: { url: '/mock/agreement-usage.html', name: '用户协议' } })
+const goPrivacy = () => router.push({ path: '/pages/webview/webview', query: { url: '/mock/agreement-privacy.html', name: '隐私保护协议' } })
 const getCode = () => { /* mock：获取验证码 */ }
 </script>
 

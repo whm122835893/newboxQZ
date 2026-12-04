@@ -47,8 +47,8 @@ const agreed = ref(true)
 const goRegister = () => router.push('/pages/login/register')
 const goCode = () => router.push('/pages/login/verification')
 const goForget = () => router.push('/pages/login/forgetPwd')
-const goAgreement = () => router.push({ path: '/pages/webview/webview', query: { url: 'https://api.art.newbox.net.cn/index/index/usageterms', name: '用户协议' } })
-const goPrivacy = () => router.push({ path: '/pages/webview/webview', query: { url: 'https://api.art.newbox.net.cn/index/index/agreement', name: '隐私保护协议' } })
+const goAgreement = () => router.push({ path: '/pages/webview/webview', query: { url: '/mock/agreement-usage.html', name: '用户协议' } })
+const goPrivacy = () => router.push({ path: '/pages/webview/webview', query: { url: '/mock/agreement-privacy.html', name: '隐私保护协议' } })
 const doLogin = () => { /* mock：登录逻辑待实装 */ }
 </script>
 

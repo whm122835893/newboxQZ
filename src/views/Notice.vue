@@ -60,47 +60,38 @@ const router = useRouter()
 const goTab = (p) => router.push(p)
 const goDetail = (item) => router.push({ path: '/pages/notice/noticeDetails', query: { id: item.id } })
 
-const API = 'https://api.art.newbox.net.cn/api'
 const FALLBACK_IMG = { '上新公告':'/images/notice/type-shangxin.png', '活动公告':'/images/notice/type-huodong.png', '合成公告':'/images/notice/type-hecheng.png', '寄售公告':'/images/notice/type-jishou.png', '空投公告':'/images/notice/type-kongtou.png', '平台公告':'/images/notice/type-pingtai.png', '运营公告':'/images/notice/type-yunying.png' }
 
-// 复刻源站：ALL=0，其余分类来自 affichetypelist；列表 POST {page, category, list_rows}
+// 独立运行：数据来自本地快照 /mock/notices.json，不依赖源站接口
 const cats = ref([])
 const category = ref(0)
 const notices = ref([])
 const loading = ref(false)
+const db = ref({ items: {} })
 
 const fmtDate = (ts) => {
   const d = new Date(ts * 1000)
   const p = (n) => String(n).padStart(2, '0')
   return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
 }
-const imgUrl = (item) => {
-  if (item.image) return item.image.startsWith('http') ? item.image : 'https://api.art.newbox.net.cn' + item.image
-  return FALLBACK_IMG[item.affiche_type] || FALLBACK_IMG['平台公告']
-}
+const imgUrl = (item) => item.image || FALLBACK_IMG[item.affiche_type] || FALLBACK_IMG['平台公告']
 
-async function fetchList () {
-  if (loading.value) return
+function fetchList () {
   loading.value = true
-  try {
-    const res = await fetch(`${API}/index/afficheList`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ page: 1, category: category.value, list_rows: 25 })
-    })
-    const json = await res.json()
-    const list = (json.data && json.data.data) || []
-    notices.value = list.map(x => ({ ...x, _date: fmtDate(x.createtime), _img: imgUrl(x) }))
-  } catch (e) { /* 静默 */ }
+  const all = Object.values(db.value.items)
+  const list = category.value === 0 ? all : all.filter(x => x.affiche_type === (cats.value.find(c => c.id === category.value) || {}).name)
+  notices.value = list.map(x => ({ ...x, _date: fmtDate(x.createtime), _img: imgUrl(x) }))
   loading.value = false
 }
 
-async function initCats () {
+async function init () {
   try {
-    const res = await fetch(`${API}/index/affichetypelist`)
+    const res = await fetch('/mock/notices.json')
     const json = await res.json()
-    cats.value = (json.data || []).filter(c => c.name !== '全部')
+    db.value = json
+    cats.value = (json.cats || []).filter(c => c.name !== '全部')
   } catch (e) { /* 静默 */ }
+  fetchList()
 }
 
 function changeCategory (id) {
@@ -110,10 +101,9 @@ function changeCategory (id) {
   fetchList()
 }
 
-const onRefresh = (done) => { fetchList().then(done) }
+const onRefresh = (done) => { fetchList(); done() }
 
-initCats()
-fetchList()
+init()
 </script>
 
 <style scoped>

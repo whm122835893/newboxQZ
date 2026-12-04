@@ -99,8 +99,8 @@ const dayStyle = (d) => {
   return { left: (15.5 + col * 48) + 'px', top: (3 + row * 40) + 'px' }
 }
 
-const API = 'https://api.art.newbox.net.cn'
-const SIGN = API + '/addons/signin/api.index'
+// 独立运行：签到状态存 localStorage，积分规则复刻源站（连续第 n 天得 min(n,7) 分）
+const STORE_KEY = 'nbSignInRecords'
 
 const stat = ref({ successions: 0, score: 0, is_signin: false })
 const signedDays = ref([])
@@ -114,9 +114,7 @@ let toastTimer = null
 
 const daysInMonth = computed(() => new Date(viewYear.value, viewMonth.value, 0).getDate())
 const firstCol = computed(() => (new Date(viewYear.value, viewMonth.value - 1, 1).getDay() + 6) % 7) // 周一=0列
-const monthCount = computed(() =>
-  (viewYear.value === now.getFullYear() && viewMonth.value === now.getMonth() + 1) ? signedDays.value.length : 0
-)
+const monthCount = computed(() => signedDays.value.length)
 const isToday = (d) => viewYear.value === now.getFullYear() && viewMonth.value === now.getMonth() + 1 && d === now.getDate()
 const isSigned = (d) => signedDays.value.includes(d)
 
@@ -137,65 +135,49 @@ const showToast = (t) => {
 const closeModals = () => { showRuleModal.value = false; showRecordModal.value = false }
 const openRecord = () => { showRecordModal.value = true }
 
-// token：本地有则用；无则用构建时注入的演示账号自动登录（账号密码在 .env.local，不入库）
-let token = ''
-async function ensureToken () {
-  if (token) return token
-  try { token = localStorage.getItem('token') || '' } catch (e) {}
-  const demoAccount = import.meta.env.VITE_DEMO_ACCOUNT || ''
-  const demoPwd = import.meta.env.VITE_DEMO_PWD || ''
-  if (!token && demoAccount && demoPwd) {
-    try {
-      const res = await fetch(API + '/api/user/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ account: demoAccount, password: demoPwd })
-      })
-      const json = await res.json()
-      token = (json.data && json.data.userinfo && json.data.userinfo.token) || ''
-      try { localStorage.setItem('token', token) } catch (e) {}
-    } catch (e) {}
+const dayKey = (y, m, d) => `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`
+const loadRecords = () => {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY) || '[]') } catch (e) { return [] }
+}
+const saveRecords = (arr) => { try { localStorage.setItem(STORE_KEY, JSON.stringify(arr)) } catch (e) {} }
+
+// 计算连续签到天数：从今天(或昨天)往回数连续记录
+function calcSuccessions (records) {
+  const set = new Set(records)
+  const one = (y, m, d) => new Date(y, m - 1, d)
+  let cur = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  if (!set.has(dayKey(cur.getFullYear(), cur.getMonth() + 1, cur.getDate()))) cur.setDate(cur.getDate() - 1)
+  let n = 0
+  while (set.has(dayKey(cur.getFullYear(), cur.getMonth() + 1, cur.getDate()))) {
+    n++
+    cur.setDate(cur.getDate() - 1)
   }
-  return token
+  return n
 }
 
-const req = (url, body) => ensureToken().then(tk => fetch(SIGN + url, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json', token: tk },
-  body: body ? JSON.stringify(body) : undefined
-})).then(r => r.json())
-
-// 复刻源站 init：签到配置(连续天数/积分/是否已签) + 当月签到记录
-async function init () {
-  try {
-    const [idx, rec] = await Promise.all([req('/index'), req('/monthSign')])
-    if (idx.code === 1 && idx.data) {
-      stat.value = {
-        successions: Number(idx.data.successions) || 0,
-        score: Number(idx.data.score) || 0,
-        is_signin: !!idx.data.is_signin
-      }
-    }
-    if (rec.code === 1 && rec.data) {
-      signedDays.value = Object.values(rec.data).map(Number).filter(n => !isNaN(n)).sort((a, b) => a - b)
-    } else {
-      signedDays.value = []
-    }
-  } catch (e) { /* 静默 */ }
+function init () {
+  const records = loadRecords()
+  stat.value = {
+    successions: calcSuccessions(records),
+    score: records.length ? Array.from({ length: records.length }, (_, i) => Math.min(i + 1, 7)).reduce((a, b) => a + b, 0) : 0,
+    is_signin: records.includes(dayKey(now.getFullYear(), now.getMonth() + 1, now.getDate()))
+  }
+  // 当前视图月的记录
+  signedDays.value = records
+    .filter(k => k.startsWith(`${viewYear.value}-${String(viewMonth.value).padStart(2, '0')}-`))
+    .map(k => Number(k.slice(8)))
+    .sort((a, b) => a - b)
 }
 
-// 复刻源站 onSign：dosign 成功 toast『签到成功』并刷新；已签 toast 接口 msg
-async function onSign () {
+// 本地签到：成功 toast『签到成功』并刷新；已签 toast 源站同款文案
+function onSign () {
+  const key = dayKey(now.getFullYear(), now.getMonth() + 1, now.getDate())
   if (stat.value.is_signin) { showToast('今天已签到,请明天再来!'); return }
-  try {
-    const json = await req('/dosign')
-    if (json.code === 1) {
-      showToast('签到成功')
-      init()
-    } else {
-      showToast(json.msg || '签到失败')
-    }
-  } catch (e) { showToast('网络异常，请重试') }
+  const records = loadRecords()
+  records.push(key)
+  saveRecords(records)
+  showToast('签到成功')
+  init()
 }
 
 // 源站月历只提供当月记录，箭头切换为本地视图

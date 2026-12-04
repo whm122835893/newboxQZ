@@ -41,15 +41,15 @@ const goBack = () => router.back()
 const title = ref('')
 const content = ref('')
 
-// 源站接口：POST /api/index/afficheDetail/ids/{id}
+// 独立运行：详情来自本地快照 /mock/notices.json
 async function loadDetail () {
-  const id = route.query.id || 1730
+  const id = String(route.query.id || '')
   try {
-    const res = await fetch(`https://api.art.newbox.net.cn/api/index/afficheDetail/ids/${id}`, { method: 'POST' })
+    const res = await fetch('/mock/notices.json')
     const json = await res.json()
-    const d = json.data || {}
-    title.value = d.title || ''
-    content.value = d.content || ''
+    const item = json.items[id] || Object.values(json.items)[0] || {}
+    title.value = item.title || ''
+    content.value = (json.details && json.details[id]) || ''
   } catch (e) { /* 静默 */ }
 }
 loadDetail()
